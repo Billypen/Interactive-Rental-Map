@@ -1,6 +1,6 @@
 {
   "name": "interactive-rental-map",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "private": true,
   "description": "落脚上海 · 租房通勤地图：把租金、初评、现场照片与到南京东路地铁口的通勤估算放到同一张上海地图上的单文件网页",
   "scripts": {

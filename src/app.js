@@ -12,6 +12,8 @@
   const isBundledUser = (c) => BUNDLED_RECORD_IDS.has(c.id);
   const ISO_BANDS = (ISOCHRONES && Array.isArray(ISOCHRONES.bands)) ? ISOCHRONES.bands : [];
   const ISO_BAND_IDS = ISO_BANDS.map((b) => b.id);
+  const ISO_LEVEL_BANDS = new Map(ISO_BANDS.filter((b) => b.hi != null).map((b) => [b.hi, b.id]));
+  const isoLayerLabel = (band) => band.hi == null ? '60+' : '≤' + band.hi;
   const APP_ID = 'luojiao-shanghai';
   const DB_NAME = 'luojiao-shanghai-v1';
   const STORE_STATE = 'kv';
@@ -471,6 +473,7 @@
   let hubGroup = null;
   let isoGroup = null;
   const isoBandLayers = new Map();
+  const isoLineLayers = new Map();
   let candidateLayer = null;
   let routeLayer = null;
   let refHighlightLayer = null;
@@ -567,8 +570,8 @@
     btn.setAttribute('aria-label', on ? '显示完整通勤目的地' : '隐藏通勤目的地，仅保留大致位置');
     btn.title = on ? '点击恢复完整目的地' : '点击隐藏具体目的地（隐私模式）';
     const use = btn.querySelector('use'); if (use) use.setAttribute('href', on ? '#i-eye-off' : '#i-eye');
-    $('#isoLegendText').textContent = on ? '到*** · 估算分钟' : '到地铁口 · 估算分钟';
-    $('#isoLegend').setAttribute('aria-label', on ? '通勤等时圈图例（目的地已隐藏，离线估算）' : '到南京东路地铁口的通勤等时圈图例（离线估算）');
+    $('#isoLegendText').textContent = on ? '到*** · 累计等时圈（分钟）' : '到地铁口 · 累计等时圈（分钟）';
+    $('#isoLegend').setAttribute('aria-label', on ? '通勤等时圈图例（目的地已隐藏，离线估算）' : '到南京东路地铁口的累计通勤等时圈图例（离线估算）');
     $('#legendTargetFloor').textContent = on ? '***' : '地铁口';
     if (targetMarker && targetMarker.getElement()) {
       const el = targetMarker.getElement();
@@ -582,45 +585,73 @@
     }
   }
 
-  // Approximate commute-time bands in 5-minute steps (≤5 … 55–60, then 60+), generated offline
-  // from the same continuous door-to-door model (best of walking or taking metro from any
-  // station) and clipped to the Shanghai municipal boundary. Each band is its own Leaflet layer
-  // so the legend chips can show or hide individual intervals; the master pill toggles all.
+  // Cumulative commute-time layers in 5-minute steps: ≤5, ≤10, … ≤60, then 60+. The data holds
+  // 13 disjoint 5-minute rings (paint masks) plus contour lines at 5…60. Each ring is painted
+  // with the colour of the shortest selected threshold that still covers it, so hiding a
+  // threshold makes its ring fall through to the next longer active layer instead of leaving a
+  // hole; contour lines appear only for the selected thresholds. The master pill toggles all.
   function buildIsoLegend() {
     const host = $('#isoKeys');
     if (!host) return;
-    host.innerHTML = ISO_BANDS.map((band) => (
-      '<button type="button" class="iso-key" data-iso-band="' + esc(band.id) + '" aria-pressed="true" title="点击显示或隐藏 ' + esc(band.label) + ' 分钟等时圈">' +
-      '<i style="--sw:' + esc(band.color) + '"></i>' + esc(band.label) + '</button>'
-    )).join('');
+    host.innerHTML = ISO_BANDS.map((band) => {
+      const label = isoLayerLabel(band);
+      const tip = band.hi == null
+        ? '点击显示或隐藏 60+ 底色层'
+        : '点击显示或隐藏 ' + label + ' 分钟层；隐藏后该范围由下一档覆盖';
+      return '<button type="button" class="iso-key" data-iso-band="' + esc(band.id) + '" aria-pressed="true" title="' + esc(tip) + '">' +
+        '<i style="--sw:' + esc(band.color) + '"></i>' + esc(label) + '</button>';
+    }).join('');
     syncIsoBandLayers();
   }
 
   function buildIsochrones() {
     isoGroup = L.layerGroup();
     isoBandLayers.clear();
+    isoLineLayers.clear();
     if (!ISO_BANDS.length) return;
-    const isOuter = (band) => band.hi == null || band.id.indexOf('gt') === 0;
-    const order = ISO_BANDS.slice().sort((a, b) => (isOuter(a) ? -1 : 0) - (isOuter(b) ? -1 : 0));
-    order.forEach((band) => {
-      const outer = isOuter(band);
+    ISO_BANDS.forEach((band) => {
       const layer = L.geoJSON(band.geometry, {
         pane: 'isoPane', interactive: false,
-        style: () => outer
-          ? { color: '#f8f4e8', weight: 0.8, opacity: 0.48, fillColor: band.color, fillOpacity: 0.19 }
-          : { color: '#fffdf7', weight: 1.15, opacity: 0.86, lineCap: 'round', lineJoin: 'round', fillColor: band.color, fillOpacity: 0.40, fillRule: 'evenodd' },
+        style: () => ({ stroke: false, fillColor: band.color, fillOpacity: 0.40, fillRule: 'evenodd' }),
       });
       isoBandLayers.set(band.id, layer);
+      isoGroup.addLayer(layer);
+    });
+    (ISOCHRONES.lines || []).forEach((line) => {
+      const latlngs = line.coords.map(([lon, lat]) => [lat, lon]);
+      const pl = L.polyline(latlngs, {
+        pane: 'isoPane', interactive: false, color: '#fffdf7', weight: line.level === 5 ? 1.5 : 1.2,
+        opacity: line.level === 5 ? 0.94 : 0.84, lineCap: 'round', lineJoin: 'round',
+      });
+      if (!isoLineLayers.has(line.level)) isoLineLayers.set(line.level, []);
+      isoLineLayers.get(line.level).push(pl);
+      isoGroup.addLayer(pl);
     });
     syncIsoBandLayers();
   }
 
+  function isoOwnerIndex(i) {
+    for (let j = i; j < ISO_BANDS.length; j++) if (ui.isoBands.has(ISO_BANDS[j].id)) return j;
+    return -1;
+  }
+
   function syncIsoBandLayers() {
-    if (isoGroup) {
-      isoBandLayers.forEach((layer, id) => {
-        const on = ui.isoBands.has(id);
-        if (on) { if (!isoGroup.hasLayer(layer)) isoGroup.addLayer(layer); }
-        else if (isoGroup.hasLayer(layer)) isoGroup.removeLayer(layer);
+    if (isoBandLayers.size) {
+      ISO_BANDS.forEach((band, i) => {
+        const layer = isoBandLayers.get(band.id);
+        if (!layer) return;
+        const j = isoOwnerIndex(i);
+        if (j < 0) {
+          layer.setStyle({ stroke: false, fillColor: band.color, fillOpacity: 0 });
+          return;
+        }
+        const owner = ISO_BANDS[j];
+        layer.setStyle({ stroke: false, fillColor: owner.color, fillOpacity: owner.hi == null ? 0.19 : 0.40 });
+      });
+      isoLineLayers.forEach((pls, level) => {
+        const bandId = ISO_LEVEL_BANDS.get(level);
+        const visible = !!bandId && ui.isoBands.has(bandId);
+        pls.forEach((pl) => pl.setStyle({ opacity: visible ? (level === 5 ? 0.94 : 0.84) : 0 }));
       });
     }
     $$('#isoKeys .iso-key').forEach((btn) => {
