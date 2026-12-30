@@ -14,6 +14,8 @@
   const ISO_BAND_IDS = ISO_BANDS.map((b) => b.id);
   const ISO_LEVEL_BANDS = new Map(ISO_BANDS.filter((b) => b.hi != null).map((b) => [b.hi, b.id]));
   const isoLayerLabel = (band) => band.hi == null ? '60+' : '≤' + band.hi;
+  const ISO_DEFAULT_OFF_HI = [15, 25, 35, 40, 50, 55];
+  const ISO_DEFAULT_OFF = new Set(ISO_BANDS.filter((b) => ISO_DEFAULT_OFF_HI.includes(b.hi)).map((b) => b.id));
   const APP_ID = 'luojiao-shanghai';
   const DB_NAME = 'luojiao-shanghai-v1';
   const STORE_STATE = 'kv';
@@ -454,7 +456,7 @@
     filters: { search: '', type: 'all', maxRent: null, minRating: 0, photoOnly: false },
     sort: 'default',
     layers: { refs: true, metro: true, iso: true },
-    isoBands: new Set(ISO_BAND_IDS),
+    isoBands: new Set(ISO_BAND_IDS.filter((id) => !ISO_DEFAULT_OFF.has(id))),
     refColor: 'price',
     legendOpen: false,
     pinSize: 100,
