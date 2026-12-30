@@ -466,6 +466,9 @@
   let rentBound = 20000;
   let modalMode = null;
   let editingId = null;
+  let draftPick = null;
+  let draftPickMarker = null;
+  let mapCtxPoint = null;
   let lastFocusedBeforeModal = null;
   let map = null;
   let refRenderer = null;
@@ -515,6 +518,8 @@
       if (el) el.classList.toggle('target-pinned');
     });
     map.on('move zoom resize', updateTargetLabelSide);
+    map.on('contextmenu', handleMapContextMenu);
+    map.on('click movestart zoomstart', closeMapContextMenu);
 
     buildIsoLegend();
     buildIsochrones();
@@ -1465,6 +1470,111 @@
   }
 
   // ============================================================
+  // Map blank-area context menu & draft pick
+  // ============================================================
+  function isBlankMapContextEvent(e) {
+    const oe = e.originalEvent || {};
+    const target = oe.target;
+    if (target && typeof target.closest === 'function' &&
+        target.closest('.leaflet-marker-icon, .leaflet-control, .leaflet-popup, .leaflet-tooltip, .leaflet-interactive')) return false;
+    // Reference-price dots live on one canvas (no per-dot DOM target), so exclude clicks
+    // within their painted radius geometrically.
+    if (ui.layers.refs && refMarkers && refMarkers.length) {
+      const cp = e.containerPoint || map.latLngToContainerPoint(e.latlng);
+      const r = Math.max(5, REF_DOT_BASE_RADIUS * ui.refSize / 100 + 3);
+      const r2 = r * r;
+      for (let i = 0; i < refMarkers.length; i++) {
+        const m = refMarkers[i]; if (!m) continue;
+        const p = map.latLngToContainerPoint(m.getLatLng());
+        const dx = p.x - cp.x, dy = p.y - cp.y;
+        if (dx * dx + dy * dy <= r2) return false;
+      }
+    }
+    return true;
+  }
+
+  function handleMapContextMenu(e) {
+    const oe = e.originalEvent || {};
+    if (oe.preventDefault) oe.preventDefault();
+    closeBackupMenu();
+    if (!e.latlng || !isBlankMapContextEvent(e)) { closeMapContextMenu(); return; }
+    let clientX = Number(oe.clientX), clientY = Number(oe.clientY);
+    if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) {
+      const rect = map.getContainer().getBoundingClientRect();
+      const cp = e.containerPoint || { x: 0, y: 0 };
+      clientX = rect.left + cp.x; clientY = rect.top + cp.y;
+    }
+    showMapContextMenu(clientX, clientY, e.latlng);
+  }
+
+  function showMapContextMenu(clientX, clientY, latlng) {
+    const menu = $('#mapCtxMenu'); if (!menu || !latlng) return;
+    mapCtxPoint = { lat: latlng.lat, lon: latlng.lng };
+    const coordText = mapCtxPoint.lat.toFixed(6) + ', ' + mapCtxPoint.lon.toFixed(6);
+    $('#mapCtxCoords').textContent = coordText;
+    menu.style.left = '-9999px'; menu.style.top = '-9999px';
+    menu.hidden = false;
+    const pad = 8;
+    const w = menu.offsetWidth || 242, h = menu.offsetHeight || 130;
+    const x = Math.min(Math.max(pad, clientX), Math.max(pad, window.innerWidth - w - pad));
+    const y = Math.min(Math.max(pad, clientY), Math.max(pad, window.innerHeight - h - pad));
+    menu.style.left = x + 'px'; menu.style.top = y + 'px';
+    setTimeout(() => { try { $('#mapCtxAddBtn').focus({ preventScroll: true }); } catch (_) {} }, 0);
+  }
+
+  function closeMapContextMenu() {
+    const menu = $('#mapCtxMenu');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    mapCtxPoint = null;
+  }
+
+  function makeDraftPickIcon() {
+    return L.divIcon({
+      className: 'pick-marker',
+      html: '<span class="pick-dot"></span><span class="pick-pin">' + icon('plus') + '</span>',
+      iconSize: [0, 0], iconAnchor: [0, 0],
+    });
+  }
+
+  function clearDraftPick() {
+    draftPick = null;
+    if (draftPickMarker && map) { try { map.removeLayer(draftPickMarker); } catch (_) {} }
+    draftPickMarker = null;
+  }
+
+  function syncDraftPick(lat, lon) {
+    if (!draftPick) return;
+    draftPick = { lat, lon };
+    if (draftPickMarker) draftPickMarker.setLatLng([lat, lon]);
+    $('#centerHint').textContent = '地图选点：' + lat.toFixed(6) + ', ' + lon.toFixed(6);
+  }
+
+  function legacyCopyText(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (_) { return false; }
+  }
+
+  async function copyTextToClipboard(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await Promise.race([
+          navigator.clipboard.writeText(text),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('clipboard timeout')), 800)),
+        ]);
+        return true;
+      }
+    } catch (_) {}
+    return legacyCopyText(text);
+  }
+
+  // ============================================================
   // Add / edit modal
   // ============================================================
   function setFormFromCandidate(c) {
@@ -1484,26 +1594,38 @@
     $('#fOverrideFare').value = ov.fare == null ? '' : ov.fare;
     $('#calibrateDetails').open = !!(ov.minutes != null || ov.fare != null);
   }
-  function openAddModal() {
-    closeDrawer(); closeBackupMenu(); closeMobileSidebar();
+  function openAddModal(opts) {
+    closeDrawer(); closeBackupMenu(); closeMobileSidebar(); closeMapContextMenu();
     modalMode = 'add'; editingId = null; lastFocusedBeforeModal = document.activeElement;
+    clearDraftPick();
     const form = $('#candidateForm'); form.reset();
     $('#fKind').value = '小区'; $('#fRentMode').value = '整租';
     const center = map.getCenter();
-    $('#fLat').value = center.lat.toFixed(6); $('#fLon').value = center.lng.toFixed(6);
+    const pick = opts && Number.isFinite(Number(opts.lat)) && Number.isFinite(Number(opts.lon))
+      ? { lat: Number(opts.lat), lon: Number(opts.lon) } : null;
+    const lat = pick ? pick.lat : center.lat, lon = pick ? pick.lon : center.lng;
+    $('#fLat').value = lat.toFixed(6); $('#fLon').value = lon.toFixed(6);
     $('#fName').value = ''; $('#fRent').value = ''; $('#fArea').value = ''; $('#fRating').value = ''; $('#fDistrict').value = ''; $('#fAddress').value = '';
     $('#fStationPref').value = '';
     $('#fOverrideMinutes').value = ''; $('#fOverrideFare').value = '';
     $('#calibrateDetails').open = false;
-    $('#modalKicker').textContent = 'NEW CANDIDATE'; $('#modalTitle').textContent = '添加候选'; $('#modalSaveBtn').textContent = '加入候选清单';
-    $('#centerHint').textContent = '当前地图中心：' + center.lat.toFixed(4) + ', ' + center.lng.toFixed(4);
+    if (pick) {
+      draftPick = { lat, lon };
+      draftPickMarker = L.marker([lat, lon], { icon: makeDraftPickIcon(), pane: 'markerPane', interactive: false, keyboard: false, zIndexOffset: 2600 }).addTo(map);
+      $('#centerHint').textContent = '地图选点：' + lat.toFixed(6) + ', ' + lon.toFixed(6);
+      $('#modalKicker').textContent = 'QUICK ADD · MAP PICK';
+    } else {
+      $('#centerHint').textContent = '当前地图中心：' + center.lat.toFixed(4) + ', ' + center.lng.toFixed(4);
+      $('#modalKicker').textContent = 'NEW CANDIDATE';
+    }
+    $('#modalTitle').textContent = '添加候选'; $('#modalSaveBtn').textContent = '加入候选清单';
     hideFormError(); updateFormEstimate();
     $('#modalScrim').hidden = false;
     setTimeout(() => { try { $('#fName').focus(); } catch (_) {} }, 30);
   }
   function openEditModal(id) {
     const c = getCandidate(id); if (!c) return;
-    closeBackupMenu(); modalMode = 'edit'; editingId = id; lastFocusedBeforeModal = document.activeElement;
+    closeBackupMenu(); closeMapContextMenu(); clearDraftPick(); modalMode = 'edit'; editingId = id; lastFocusedBeforeModal = document.activeElement;
     $('#candidateForm').reset(); setFormFromCandidate(c);
     const center = map.getCenter(); $('#centerHint').textContent = '当前地图中心：' + center.lat.toFixed(4) + ', ' + center.lng.toFixed(4);
     $('#modalKicker').textContent = 'EDIT CANDIDATE · ' + c.code; $('#modalTitle').textContent = '编辑候选'; $('#modalSaveBtn').textContent = '保存修改';
@@ -1514,7 +1636,8 @@
   function closeModal() {
     if ($('#modalScrim').hidden) return;
     $('#modalScrim').hidden = true; modalMode = null; editingId = null;
-    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function' && document.body.contains(lastFocusedBeforeModal)) { try { lastFocusedBeforeModal.focus(); } catch (_) {} }
+    clearDraftPick();
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function' && document.body.contains(lastFocusedBeforeModal) && lastFocusedBeforeModal.offsetParent !== null) { try { lastFocusedBeforeModal.focus(); } catch (_) {} }
     lastFocusedBeforeModal = null;
   }
   function showFormError(msg) { const el = $('#formError'); el.textContent = msg; el.hidden = false; }
@@ -1527,6 +1650,7 @@
     const box = $('#formEstimate'); const span = box.querySelector('span');
     const om = parseOptionalNumber($('#fOverrideMinutes').value), of = parseOptionalNumber($('#fOverrideFare').value);
     if (!formCoordsValid(lat, lon)) { box.classList.add('is-warn'); span.textContent = '请输入上海范围内的经纬度（纬度 30.65–31.95，经度 120.85–122.15）。'; return; }
+    if (draftPick) syncDraftPick(lat, lon);
     const prefRaw = normalizeStationPreference($('#fStationPref').value);
     let pref = findPreferredStation(prefRaw);
     const prefMissing = !!prefRaw && !pref;
@@ -1540,6 +1664,10 @@
   }
   function updateCenterHint() {
     if ($('#modalScrim').hidden || !map) return;
+    if (modalMode === 'add' && draftPick) {
+      $('#centerHint').textContent = '地图选点：' + draftPick.lat.toFixed(6) + ', ' + draftPick.lon.toFixed(6);
+      return;
+    }
     const c = map.getCenter(); $('#centerHint').textContent = '当前地图中心：' + c.lat.toFixed(4) + ', ' + c.lng.toFixed(4);
   }
 
@@ -1782,7 +1910,19 @@
     $('#legendToggle').addEventListener('click', () => { ui.legendOpen = !ui.legendOpen; applyLegendState(); });
 
     // Map tools
-    $('#addCandidateBtn').addEventListener('click', openAddModal);
+    $('#addCandidateBtn').addEventListener('click', () => openAddModal());
+    $('#mapCtxAddBtn').addEventListener('click', () => {
+      const pt = mapCtxPoint ? { lat: mapCtxPoint.lat, lon: mapCtxPoint.lon } : null;
+      closeMapContextMenu();
+      if (pt) openAddModal(pt);
+    });
+    $('#mapCtxCopyBtn').addEventListener('click', async () => {
+      if (!mapCtxPoint) return;
+      const text = mapCtxPoint.lat.toFixed(6) + ', ' + mapCtxPoint.lon.toFixed(6);
+      closeMapContextMenu();
+      const ok = await copyTextToClipboard(text);
+      showToast(ok ? '已复制坐标 ' + text : '复制失败，请手动记录坐标 ' + text, ok ? 'success' : 'warn');
+    });
     $('#backupBtn').addEventListener('click', (e) => { e.stopPropagation(); const m = $('#backupMenu'); const willOpen = m.hidden; m.hidden = !willOpen; $('#backupBtn').setAttribute('aria-expanded', String(willOpen)); });
     $('#backupMenu').addEventListener('click', async (e) => {
       const item = e.target.closest('[data-backup-action]'); if (!item) return;
@@ -1791,7 +1931,13 @@
       else if (action === 'import') { $('#importInput').value = ''; $('#importInput').click(); }
       else if (action === 'reset') await resetToSeeds();
     });
-    document.addEventListener('click', (e) => { if (!e.target.closest('.map-tools')) closeBackupMenu(); });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.map-tools')) closeBackupMenu();
+      if (!e.target.closest('#mapCtxMenu')) closeMapContextMenu();
+    });
+    document.addEventListener('contextmenu', (e) => {
+      if (!e.target.closest('#map') && !e.target.closest('#mapCtxMenu')) closeMapContextMenu();
+    });
     $('#importInput').addEventListener('change', async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) await importBackupFile(f); });
 
     // Mobile sidebar
@@ -1843,6 +1989,7 @@
       if (e.key === 'Escape' || e.key === 'Esc') {
         if (!$('#lightbox').hidden) { closeLightbox(); return; }
         if (!$('#modalScrim').hidden) { closeModal(); return; }
+        if (!$('#mapCtxMenu').hidden) { closeMapContextMenu(); return; }
         if (!$('#backupMenu').hidden) { closeBackupMenu(); return; }
         if (document.body.classList.contains('sidebar-open')) { closeMobileSidebar(); return; }
         if (ui.selected) { closeDrawer(); return; }
@@ -1851,6 +1998,8 @@
     });
 
     window.addEventListener('resize', debounce(syncResponsive, 120));
+    window.addEventListener('resize', closeMapContextMenu);
+    window.addEventListener('blur', closeMapContextMenu);
   }
   function trapFocus(e, container) {
     const focusable = $$('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, a[href]', container).filter((el) => el.offsetParent !== null || el === document.activeElement);

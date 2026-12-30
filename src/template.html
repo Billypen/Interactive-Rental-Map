@@ -46,6 +46,7 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 5.2A10.3 10.3 0 0 1 12 5c6.3 0 10 7 10 7a17 17 0 0 1-3.2 4M6.1 6.9A17.5 17.5 0 0 0 2 12s3.7 7 10 7c1.3 0 2.5-.3 3.6-.8M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
   <symbol id="i-rice" viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0ZM7 12c0-4 1.7-7 5-7s5 3 5 7M4 20h16M9.2 8.4c.7.8 1.5.8 2.2 0M12.4 8.4c.7.8 1.5.8 2.2 0"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
 </svg>
 
 <div id="app">
@@ -59,7 +60,7 @@
           <div class="eyebrow">SHANGHAI · RENTAL COMPASS</div>
           <h1>落脚<span>上海</span></h1>
         </div>
-        <span class="version-pill">初版 <b>0.6.8</b></span>
+        <span class="version-pill">初版 <b>0.6.9</b></span>
       </div>
       <p class="tagline">把租金、初评与到南京东路地铁口的通勤，放在同一张图上。</p>
     </header>
@@ -198,7 +199,7 @@
       </div>
     </div>
 
-    <div class="map-note" id="mapNote">点击候选看通勤路线 · 点击小圆点收藏样本</div>
+    <div class="map-note" id="mapNote">点击候选看通勤路线 · 右键空白处添加房源</div>
     <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
   </main>
 
@@ -221,6 +222,18 @@
         <span><strong>恢复初始示例</strong><small>清除当前修改和已存档照片</small></span>
       </button>
     </div>
+  </div>
+
+  <div class="map-ctx" id="mapCtxMenu" role="menu" aria-label="地图快捷菜单" hidden>
+    <div class="map-ctx-head"><span>地图选点</span><strong id="mapCtxCoords">—</strong></div>
+    <button type="button" class="map-ctx-item primary" id="mapCtxAddBtn" role="menuitem">
+      <span class="map-ctx-ic"><svg class="ic"><use href="#i-plus"/></svg></span>
+      <span><strong>在此添加房源</strong><small>用该坐标打开自定义添加表单</small></span>
+    </button>
+    <button type="button" class="map-ctx-item" id="mapCtxCopyBtn" role="menuitem">
+      <span class="map-ctx-ic"><svg class="ic"><use href="#i-copy"/></svg></span>
+      <span><strong>复制坐标</strong><small>复制经纬度到剪贴板</small></span>
+    </button>
   </div>
 
   <div class="sidebar-scrim" id="sidebarScrim"></div>
