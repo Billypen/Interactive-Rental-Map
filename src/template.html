@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f7f2e8">
+<title>落脚上海 · 租房通勤地图</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317231e'/%3E%3Cpath d='M32 10l4.5 17.5L54 32l-17.5 4.5L32 54l-4.5-17.5L10 32l17.5-4.5z' fill='%23f7f2e8'/%3E%3Ccircle cx='43' cy='20' r='4' fill='%23e8593c'/%3E%3C/svg%3E">
+<style>
+{{LEAFLET_CSS}}
+</style>
+<style>
+{{STYLE_CSS}}
+</style>
+</head>
+<body>
+
+<!-- Inline icon sprite: no external icon font is needed. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5.5-8 11-8 11S4 15.5 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M9 13h6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 20h16"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.6"/><path d="m10 21 2.5-6.5-3-3 1.2-6 3.8 3.2 3 1.3M9.5 11.5 7 15M14 21l-2.5-6.3"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M9 21l1.5-3M15 21l-1.5-3"/><circle cx="8.5" cy="15" r=".7"/><circle cx="15.5" cy="15" r=".7"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 10 14M18 14v5H5V6h5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="m8 3-5 5m5-5H3M16 21l5-5m-5 5h5M3 8l5-5M21 16l-5 5"/></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h14V10M9 20v-6h6v6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 5.2A10.3 10.3 0 0 1 12 5c6.3 0 10 7 10 7a17 17 0 0 1-3.2 4M6.1 6.9A17.5 17.5 0 0 0 2 12s3.7 7 10 7c1.3 0 2.5-.3 3.6-.8M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-rice" viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0ZM7 12c0-4 1.7-7 5-7s5 3 5 7M4 20h16M9.2 8.4c.7.8 1.5.8 2.2 0M12.4 8.4c.7.8 1.5.8 2.2 0"/></symbol>
+</svg>
+
+<div id="app">
+  <aside class="sidebar" id="sidebar" aria-label="候选清单与筛选">
+    <header class="sidebar-head">
+      <div class="brand-row">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".36"/><path d="M20 5.5 22.7 17.3 34.5 20 22.7 22.7 20 34.5 17.3 22.7 5.5 20 17.3 17.3Z" fill="currentColor"/><circle cx="28.7" cy="11.7" r="2.4" fill="#F36D4D"/></svg>
+        </div>
+        <div>
+          <div class="eyebrow">SHANGHAI · RENTAL COMPASS</div>
+          <h1>落脚<span>上海</span></h1>
+        </div>
+        <span class="version-pill">初版 <b>0.6.5</b></span>
+      </div>
+      <p class="tagline">把租金、初评与到南京东路地铁口的通勤，放在同一张图上。</p>
+    </header>
+
+    <section class="focus-card" aria-label="通勤焦点目标">
+      <div class="focus-radar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="focus-top">
+        <span class="focus-kicker"><svg class="ic"><use href="#i-target"/></svg> 通勤终点 · FOCUS</span>
+        <span class="focus-precision">点位为地铁口近似位置</span>
+      </div>
+      <h2>南京东路地铁口 <span class="floor">2/10号线</span></h2>
+      <p class="focus-address">黄浦区南京东路河南中路口 <span>·</span> 南京东路站</p>
+      <div class="focus-bottom">
+        <div class="focus-metro">
+          <span class="line-chip" style="--line:#82c341;--line-ink:#152615">2</span>
+          <span class="line-chip" style="--line:#a98ad6;--line-ink:#211735">10</span>
+          <span>南京东路站 <b>出入口</b></span>
+        </div>
+        <div class="focus-privacy-field">
+          <span class="focus-privacy-value" id="focusPrivacyValue">南京东路地铁口</span>
+          <button type="button" class="focus-privacy-btn" id="focusPrivacyToggle" aria-pressed="false" aria-label="隐藏通勤目的地，仅保留大致位置" title="隐藏通勤目的地，仅保留大致位置"><svg class="ic" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary" aria-label="当前筛选结果概览">
+      <div class="summary-item"><span class="summary-label">候选</span><div><strong id="kpiCount">—</strong><small>处</small></div></div>
+      <div class="summary-item"><span class="summary-label">月租中位</span><div><small>¥</small><strong id="kpiRent">—</strong></div></div>
+      <div class="summary-item"><span class="summary-label">单程通勤中位</span><div><strong id="kpiCommute">—</strong><small>分钟</small></div></div>
+    </section>
+
+    <section class="filters" aria-label="筛选候选">
+      <div class="search-box">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input type="search" id="searchInput" placeholder="搜小区、地址或地铁站…" autocomplete="off" aria-label="搜索候选">
+      </div>
+      <div class="segmented" id="typeFilter" role="group" aria-label="租房类型">
+        <button type="button" data-type="all" class="active" aria-pressed="true">全部 <span id="typeCountAll">—</span></button>
+        <button type="button" data-type="小区" aria-pressed="false">小区 <span id="typeCountCommunity">—</span></button>
+        <button type="button" data-type="公寓" aria-pressed="false">公寓 <span id="typeCountApt">—</span></button>
+      </div>
+      <div class="rent-filter">
+        <div class="range-head"><label for="rentRange">月租上限</label><output id="rentOutput" for="rentRange">不限</output></div>
+        <input type="range" id="rentRange" min="3000" max="20000" step="100" value="20000" aria-label="月租上限">
+      </div>
+      <div class="chip-row" id="ratingChips" role="group" aria-label="评级筛选">
+        <button type="button" data-rating="0" class="active" aria-pressed="true">不限</button>
+        <button type="button" data-rating="4" aria-pressed="false">4.0+</button>
+        <button type="button" data-rating="4.5" aria-pressed="false">4.5+</button>
+        <span class="chip-sep" aria-hidden="true"></span>
+        <button type="button" id="photoFilter" class="photo-chip" aria-pressed="false"><svg class="ic"><use href="#i-camera"/></svg>有照片</button>
+      </div>
+    </section>
+
+    <div class="pin-size-bar" role="group" aria-label="候选点显示大小">
+      <label for="pinSizeRange"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>候选点大小</label>
+      <input type="range" id="pinSizeRange" min="50" max="150" step="5" value="100" aria-label="候选点全局大小">
+      <output id="pinSizeOutput" for="pinSizeRange">100%</output>
+    </div>
+    <div class="pin-size-bar ref-size-bar" role="group" aria-label="参考行情点显示大小">
+      <label for="refSizeRange"><svg class="ic" aria-hidden="true"><use href="#i-target"/></svg>行情点大小</label>
+      <input type="range" id="refSizeRange" min="50" max="500" step="5" value="100" aria-label="参考行情点全局大小">
+      <output id="refSizeOutput" for="refSizeRange">100%</output>
+    </div>
+
+    <div class="list-head">
+      <h2>候选清单 <span id="resultCount">—</span></h2>
+      <label class="sort-wrap"><span class="sr-only">排序方式</span>
+        <select id="sortSelect" aria-label="候选排序">
+          <option value="default">默认排序</option>
+          <option value="totalAsc">月固定支出 ↑</option>
+          <option value="rentAsc">月租 ↑</option>
+          <option value="commuteAsc">通勤时间 ↑</option>
+          <option value="ratingDesc">初评 ↓</option>
+        </select>
+        <svg class="ic"><use href="#i-chevron"/></svg>
+      </label>
+    </div>
+    <div class="candidate-list" id="candidateList" aria-label="候选房源列表"></div>
+    <footer class="sidebar-foot">
+      <svg class="ic"><use href="#i-info"/></svg>
+      <span id="sidebarFootText">初版原型 · 内置测试房源；其余种子与初评为演示；行情为参考站快照，未核实实时可租。</span>
+    </footer>
+  </aside>
+
+  <main class="map-stage">
+    <div id="map" role="application" aria-label="上海租房通勤地图"></div>
+
+    <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="打开候选清单">
+      <svg class="ic"><use href="#i-menu"/></svg><span>候选清单</span><b id="mobileCount">—</b>
+    </button>
+
+    <div class="layer-bar" role="group" aria-label="地图图层开关">
+      <button type="button" class="layer-pill active" id="toggleRefs" aria-pressed="true"><i class="layer-dot dot-ref"></i>行情点 <span class="layer-count">—</span></button>
+      <button type="button" class="layer-pill active" id="toggleMetro" aria-pressed="true"><i class="layer-dot dot-metro"></i>地铁线网</button>
+      <button type="button" class="layer-pill active" id="toggleIso" aria-pressed="true"><i class="layer-dot dot-iso"></i>通勤等时圈</button>
+    </div>
+
+    <div class="iso-legend" id="isoLegend" aria-label="到南京东路地铁口的通勤等时圈图例（离线估算）">
+      <span class="iso-legend-title"><svg class="ic"><use href="#i-clock"/></svg><span id="isoLegendText">到地铁口 · 估算分钟</span></span>
+      <span class="iso-key"><i style="--sw:#0b6b55"></i>≤5</span>
+      <span class="iso-key"><i style="--sw:#2c9274"></i>5–10</span>
+      <span class="iso-key"><i style="--sw:#79b66b"></i>10–15</span>
+      <span class="iso-key"><i style="--sw:#c8cf63"></i>15–20</span>
+      <span class="iso-key"><i style="--sw:#efc058"></i>20–25</span>
+      <span class="iso-key"><i style="--sw:#ee9a59"></i>25–30</span>
+      <span class="iso-key"><i style="--sw:#8fa4ae"></i>30+</span>
+    </div>
+
+    <div class="legend" id="legend" aria-label="地图图例">
+      <div class="legend-head">
+        <span class="legend-title"><svg class="ic"><use href="#i-compass"/></svg> 读图</span>
+        <button type="button" id="legendToggle" aria-expanded="true">收起</button>
+      </div>
+      <div class="legend-body" id="legendBody">
+        <div class="legend-ref" id="legendRef">
+          <div class="legend-subhead"><span>参考行情点</span><span class="legend-mode" id="legendModeSwitch"><button type="button" data-mode="price" class="active">每㎡单价</button><button type="button" data-mode="commute">通勤分钟</button></span></div>
+          <div class="legend-gradient" id="legendGradient"></div>
+          <div class="legend-ticks" id="legendTicks"></div>
+        </div>
+        <div class="legend-divider"></div>
+        <div class="legend-candprice">
+          <div class="legend-subhead"><span>候选圆点 · 月租总额</span><span class="legend-pricenote">连续RGB · 蓝便宜 → 红贵</span></div>
+          <div class="legend-gradient" id="legendCandGradient"></div>
+          <div class="legend-ticks is-continuous" id="legendCandTicks">
+            <span style="left:0%">≤4k</span>
+            <span style="left:13.64%">5.5k</span>
+            <span style="left:31.82%">7.5k</span>
+            <span style="left:54.55%">10k</span>
+            <span style="left:100%">15k+</span>
+          </div>
+        </div>
+        <div class="legend-shapes">
+          <span><i class="shape shape-circle"></i>小区</span>
+          <span><i class="shape shape-square"></i>公寓</span>
+          <span><i class="shape shape-target"></i>通勤终点 <span id="legendTargetFloor">地铁口</span></span>
+          <span><i class="shape shape-walk"></i>步行连线</span>
+        </div>
+        <p class="legend-location"><svg class="ic"><use href="#i-pin"/></svg>仅显示上海市域 · 初评色看左侧清单；圆内是月租，单位k</p>
+      </div>
+    </div>
+
+    <div class="map-note" id="mapNote">点击候选看通勤路线 · 点击小圆点收藏样本</div>
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  </main>
+
+  <!-- Kept outside the map's stacking context so its menu can float above an open details drawer. -->
+  <div class="map-tools">
+    <button type="button" class="tool-btn primary" id="addCandidateBtn"><svg class="ic"><use href="#i-plus"/></svg><span>添加候选</span></button>
+    <button type="button" class="tool-btn" id="backupBtn" aria-haspopup="menu" aria-expanded="false"><svg class="ic"><use href="#i-archive"/></svg><span>备份</span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+    <div class="backup-menu" id="backupMenu" role="menu" hidden>
+      <button type="button" class="backup-item" role="menuitem" data-backup-action="export">
+        <span class="backup-ic"><svg class="ic"><use href="#i-download"/></svg></span>
+        <span><strong>导出备份</strong><small>候选、评级、备忘与照片原图</small></span>
+      </button>
+      <button type="button" class="backup-item" role="menuitem" data-backup-action="import">
+        <span class="backup-ic"><svg class="ic"><use href="#i-upload"/></svg></span>
+        <span><strong>导入备份</strong><small>用之前的 JSON 备份恢复</small></span>
+      </button>
+      <div class="backup-divider"></div>
+      <button type="button" class="backup-item subtle" role="menuitem" data-backup-action="reset">
+        <span class="backup-ic"><svg class="ic"><use href="#i-reset"/></svg></span>
+        <span><strong>恢复初始示例</strong><small>清除当前修改和已存档照片</small></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+  <aside class="drawer" id="drawer" aria-label="房源详情" aria-hidden="true" hidden></aside>
+
+  <div class="modal-scrim" id="modalScrim" hidden>
+    <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div><span class="modal-kicker" id="modalKicker">NEW CANDIDATE</span><h2 id="modalTitle">添加候选</h2></div>
+        <button type="button" class="icon-btn" id="modalCloseBtn" aria-label="关闭弹窗"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <form id="candidateForm" novalidate>
+        <div class="form-section-title">基本信息</div>
+        <div class="form-grid">
+          <div class="field full"><label for="fName">名称 <em>*</em></label><input id="fName" name="name" type="text" maxlength="80" placeholder="小区、楼栋或公寓名称" required autocomplete="off"></div>
+          <div class="field"><label for="fKind">类型</label><select id="fKind" name="kind"><option value="小区">小区</option><option value="公寓">公寓</option></select></div>
+          <div class="field"><label for="fRent">月租（元） <em>*</em></label><input id="fRent" name="rent" type="number" min="0" step="50" inputmode="decimal" placeholder="例如 7200" required></div>
+          <div class="field"><label for="fArea">面积（㎡）</label><input id="fArea" name="area" type="number" min="1" step="0.1" inputmode="decimal" placeholder="选填"></div>
+          <div class="field"><label for="fRentMode">租赁方式</label><select id="fRentMode" name="rentMode"><option value="整租">整租</option><option value="按间">按间</option><option value="未注明">未注明</option></select></div>
+          <div class="field"><label for="fRating">初评（0–5）</label><input id="fRating" name="rating" type="number" min="0" max="5" step="0.1" inputmode="decimal" placeholder="可留空，之后点星"></div>
+          <div class="field"><label for="fDistrict">所在区</label><input id="fDistrict" name="district" type="text" maxlength="20" placeholder="例如 浦东新区" autocomplete="off"></div>
+          <div class="field full"><label for="fAddress">地址或补充位置</label><input id="fAddress" name="address" type="text" maxlength="140" placeholder="街道、门牌或楼栋（选填）" autocomplete="off"></div>
+        </div>
+        <div class="form-section-title">地图位置 <span>仅限上海市域</span></div>
+        <div class="form-grid coords-grid">
+          <div class="field"><label for="fLat">纬度 <em>*</em></label><input id="fLat" name="lat" type="number" min="30.65" max="31.95" step="any" inputmode="decimal" required></div>
+          <div class="field"><label for="fLon">经度 <em>*</em></label><input id="fLon" name="lon" type="number" min="120.85" max="122.15" step="any" inputmode="decimal" required></div>
+        </div>
+        <div class="field station-pref-field"><label for="fStationPref">首选地铁站（可选）</label><input id="fStationPref" name="stationPreference" type="text" maxlength="30" placeholder="例如：世纪大道；留空则自动选更快方案" autocomplete="off"></div>
+        <div class="coord-helper"><span id="centerHint">当前地图中心：—</span><button type="button" class="mini-btn" id="useCenterBtn"><svg class="ic"><use href="#i-target"/></svg>用地图中心填充</button></div>
+        <div class="form-estimate" id="formEstimate"><svg class="ic"><use href="#i-clock"/></svg><span>填写坐标后自动估算到目的地的通勤</span></div>
+        <details class="calibrate" id="calibrateDetails">
+          <summary>通勤校准（可选）<svg class="ic"><use href="#i-chevron"/></svg></summary>
+          <p>内置通勤为估算。如果你已有导航实测，可填写单程分钟数和票价来覆盖；留空则沿用自动估算。</p>
+          <div class="form-grid">
+            <div class="field"><label for="fOverrideMinutes">单程分钟</label><input id="fOverrideMinutes" type="number" min="1" max="300" step="1" inputmode="numeric" placeholder="留空 = 自动估算"></div>
+            <div class="field"><label for="fOverrideFare">单程票价（元）</label><input id="fOverrideFare" type="number" min="0" max="200" step="0.1" inputmode="decimal" placeholder="留空 = 自动估算"></div>
+          </div>
+        </details>
+        <div class="form-error" id="formError" role="alert" hidden></div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" id="modalCancelBtn">取消</button>
+          <button type="submit" class="btn btn-primary" id="modalSaveBtn">保存候选</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="现场照片原图" hidden>
+    <button type="button" class="lightbox-close" id="lightboxClose" aria-label="关闭原图"><svg class="ic"><use href="#i-x"/></svg></button>
+    <div class="lightbox-stage"><img id="lightboxImg" alt=""></div>
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <input type="file" id="photoInput" accept="image/*" multiple hidden>
+  <input type="file" id="importInput" accept="application/json,.json" hidden>
+  <div class="storage-warning" id="storageWarning" hidden></div>
+</div>
+
+<script>
+{{LEAFLET_JS}}
+</script>
+<script>
+{{DATA_JS}}
+</script>
+<script>
+{{APP_JS}}
+</script>
+</body>
+</html>

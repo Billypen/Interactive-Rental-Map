@@ -1,0 +1,24 @@
+{
+  "appId": "luojiao-shanghai",
+  "version": "0.6.5",
+  "generatedAt": "2026-12-19",
+  "referenceUrl": "https://lihua12345678987.github.io/shanghai-rental-data/",
+  "sourceCount": 8168,
+  "excludedOutsideShanghai": 15,
+  "bundledRentalCount": 8153,
+  "target": {
+    "name": "南京东路地铁口",
+    "building": "南京东路站（2号线 / 10号线）",
+    "address": "上海市黄浦区南京东路河南中路口",
+    "lat": 31.238115,
+    "lon": 121.484644,
+    "station": "南京东路",
+    "lines": [
+      "2号线",
+      "10号线"
+    ]
+  },
+  "workdaysPerMonth": 22,
+  "tripsPerMonth": 44,
+  "forecast": "租金/面积/单价/来源字段沿用参考站公开页面；11 个种子候选为其中样本，当前是否可租未核实。评级为演示初评。通勤为离线估算，非实时导航。"
+}

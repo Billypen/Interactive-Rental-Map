@@ -1,0 +1,68 @@
+[
+  {
+    "code": "01",
+    "index": 854,
+    "sourceId": 858,
+    "rating": 3.8
+  },
+  {
+    "code": "02",
+    "index": 1063,
+    "sourceId": 1071,
+    "rating": 4.3
+  },
+  {
+    "code": "03",
+    "index": 2310,
+    "sourceId": 2320,
+    "rating": 4.6
+  },
+  {
+    "code": "04",
+    "index": 362,
+    "sourceId": 363,
+    "rating": 4.1
+  },
+  {
+    "code": "05",
+    "index": 581,
+    "sourceId": 583,
+    "rating": 3.9
+  },
+  {
+    "code": "06",
+    "index": 1460,
+    "sourceId": 1469,
+    "rating": 4.2
+  },
+  {
+    "code": "07",
+    "index": 2543,
+    "sourceId": 2553,
+    "rating": 4.2
+  },
+  {
+    "code": "08",
+    "index": 597,
+    "sourceId": 599,
+    "rating": 4.1
+  },
+  {
+    "code": "09",
+    "index": 2210,
+    "sourceId": 2220,
+    "rating": 4.3
+  },
+  {
+    "code": "10",
+    "index": 7404,
+    "sourceId": 7416,
+    "rating": 3.7
+  },
+  {
+    "code": "11",
+    "index": 1621,
+    "sourceId": 1631,
+    "rating": 4
+  }
+]

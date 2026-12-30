@@ -1,0 +1,16 @@
+# 构建产物（由 `node scripts/build.mjs` 生成，不纳入版本库）
+/index.html
+/_site/
+
+# 依赖目录
+node_modules/
+
+# 系统自动生成的文件
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 临时 / 备份文件
+~$*
+*.tmp
+*.bak

@@ -1,0 +1,77 @@
+{
+  "bundleId": "test-bundle-01",
+  "id": "test-01",
+  "name": "梅园三街坊160弄9号",
+  "sourceLabel": "网络房源",
+  "rent": 3800,
+  "area": null,
+  "kind": "小区",
+  "rentMode": "未注明",
+  "district": "浦东新区",
+  "address": "乳山路160弄9号（梅园三街坊）",
+  "lat": 31.2359,
+  "lon": 121.5252,
+  "stationPreference": "世纪大道",
+  "rating": null,
+  "notes": "特价3800 不议价。看房提前约\n梅园三街坊 160弄 9号\n精装1房 可办居住证\n2/4/6/9世纪大道地铁站",
+  "photos": [
+    {
+      "id": "test-01-p1",
+      "name": "test-01-p1.jpg",
+      "type": "image/jpeg",
+      "size": 229686,
+      "addedAt": "2026-12-19T15:09:26.000Z",
+      "sha256": "3431b6c844761fc29e5fce8c5abdda0e6c5c4b31bedbeaedbebc06a31dce180a"
+    },
+    {
+      "id": "test-01-p2",
+      "name": "test-01-p2.jpg",
+      "type": "image/jpeg",
+      "size": 187858,
+      "addedAt": "2026-12-19T15:09:26.000Z",
+      "sha256": "c6caf7287f03061a6d5028272f08f62ac7891b3e99264c013743f4c7e8a7de16"
+    },
+    {
+      "id": "test-01-p3",
+      "name": "test-01-p3.jpg",
+      "type": "image/jpeg",
+      "size": 231724,
+      "addedAt": "2026-12-19T15:09:26.000Z",
+      "sha256": "4c585fee09e2484996a95e61d35fe09f1a1f3a3d8eb1ad7110171809d42e15ce"
+    },
+    {
+      "id": "test-01-p4",
+      "name": "test-01-p4.jpg",
+      "type": "image/jpeg",
+      "size": 127904,
+      "addedAt": "2026-12-19T15:09:26.000Z",
+      "sha256": "8035835812b020a2793d048167095e12a0e5ed07ded8a226fab263eaba140479"
+    },
+    {
+      "id": "test-01-p5",
+      "name": "test-01-p5.jpg",
+      "type": "image/jpeg",
+      "size": 153369,
+      "addedAt": "2026-12-19T15:09:26.000Z",
+      "sha256": "b5ac33b080e87a6959578c93aa915ed6ff35f16d514b0899ab5070101248cfed"
+    },
+    {
+      "id": "test-01-p6",
+      "name": "test-01-p6.jpg",
+      "type": "image/jpeg",
+      "size": 96265,
+      "addedAt": "2026-12-19T15:09:26.000Z",
+      "sha256": "94f1956ef5f6e96111ea0f2bf97d42efbc12c366ab9bf4374f3ab0f36e444858"
+    },
+    {
+      "id": "test-01-p7",
+      "name": "test-01-p7.jpg",
+      "type": "image/jpeg",
+      "size": 103836,
+      "addedAt": "2026-12-19T15:09:26.000Z",
+      "sha256": "2b5625f203156c604537187f17305cc2f3462ad8843bdd71a421023beea5255d"
+    }
+  ],
+  "createdAt": "2026-12-19T15:09:26.000Z",
+  "updatedAt": "2026-12-19T15:09:26.000Z"
+}

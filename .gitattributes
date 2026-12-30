@@ -1,0 +1,7 @@
+# 文本文件统一按 LF 入库与检出
+* text=auto eol=lf
+
+# 房源照片（原始 JPEG 字节，不做换行转换与文本 diff）
+*.jpg binary
+*.jpeg binary
+*.png binary
