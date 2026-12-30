@@ -59,7 +59,7 @@
           <div class="eyebrow">SHANGHAI · RENTAL COMPASS</div>
           <h1>落脚<span>上海</span></h1>
         </div>
-        <span class="version-pill">初版 <b>0.6.5</b></span>
+        <span class="version-pill">初版 <b>0.6.6</b></span>
       </div>
       <p class="tagline">把租金、初评与到南京东路地铁口的通勤，放在同一张图上。</p>
     </header>
@@ -160,13 +160,9 @@
 
     <div class="iso-legend" id="isoLegend" aria-label="到南京东路地铁口的通勤等时圈图例（离线估算）">
       <span class="iso-legend-title"><svg class="ic"><use href="#i-clock"/></svg><span id="isoLegendText">到地铁口 · 估算分钟</span></span>
-      <span class="iso-key"><i style="--sw:#0b6b55"></i>≤5</span>
-      <span class="iso-key"><i style="--sw:#2c9274"></i>5–10</span>
-      <span class="iso-key"><i style="--sw:#79b66b"></i>10–15</span>
-      <span class="iso-key"><i style="--sw:#c8cf63"></i>15–20</span>
-      <span class="iso-key"><i style="--sw:#efc058"></i>20–25</span>
-      <span class="iso-key"><i style="--sw:#ee9a59"></i>25–30</span>
-      <span class="iso-key"><i style="--sw:#8fa4ae"></i>30+</span>
+      <span class="iso-legend-hint">点选档位可显示/隐藏</span>
+      <div class="iso-keys" id="isoKeys" role="group" aria-label="选择要显示的通勤等时圈档位"></div>
+      <button type="button" class="iso-all" id="isoAllBands" hidden>全部显示</button>
     </div>
 
     <div class="legend" id="legend" aria-label="地图图例">

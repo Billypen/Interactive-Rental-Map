@@ -10,6 +10,8 @@
   const BUNDLED_RECORD_LIST = (Array.isArray(DATA.BUNDLED_RECORDS) && DATA.BUNDLED_RECORDS.length) ? DATA.BUNDLED_RECORDS : [BUNDLED_RECORD];
   const BUNDLED_RECORD_IDS = new Set(BUNDLED_RECORD_LIST.map((r) => r.id));
   const isBundledUser = (c) => BUNDLED_RECORD_IDS.has(c.id);
+  const ISO_BANDS = (ISOCHRONES && Array.isArray(ISOCHRONES.bands)) ? ISOCHRONES.bands : [];
+  const ISO_BAND_IDS = ISO_BANDS.map((b) => b.id);
   const APP_ID = 'luojiao-shanghai';
   const DB_NAME = 'luojiao-shanghai-v1';
   const STORE_STATE = 'kv';
@@ -450,6 +452,7 @@
     filters: { search: '', type: 'all', maxRent: null, minRating: 0, photoOnly: false },
     sort: 'default',
     layers: { refs: true, metro: true, iso: true },
+    isoBands: new Set(ISO_BAND_IDS),
     refColor: 'price',
     legendOpen: false,
     pinSize: 100,
@@ -467,6 +470,7 @@
   let metroGroup = null;
   let hubGroup = null;
   let isoGroup = null;
+  const isoBandLayers = new Map();
   let candidateLayer = null;
   let routeLayer = null;
   let refHighlightLayer = null;
@@ -507,6 +511,7 @@
     });
     map.on('move zoom resize', updateTargetLabelSide);
 
+    buildIsoLegend();
     buildIsochrones();
     buildMetroNetwork();
     buildRentalDots();
@@ -577,31 +582,54 @@
     }
   }
 
-  // Approximate commute-time bands. The polygons were generated offline from the same
-  // continuous door-to-door model (best of walking or taking metro from any station), then
-  // clipped to the Shanghai municipal boundary. They live in their own pane under the metro
-  // network and candidate pins, and are toggled just like the metro layer.
+  // Approximate commute-time bands in 5-minute steps (≤5 … 55–60, then 60+), generated offline
+  // from the same continuous door-to-door model (best of walking or taking metro from any
+  // station) and clipped to the Shanghai municipal boundary. Each band is its own Leaflet layer
+  // so the legend chips can show or hide individual intervals; the master pill toggles all.
+  function buildIsoLegend() {
+    const host = $('#isoKeys');
+    if (!host) return;
+    host.innerHTML = ISO_BANDS.map((band) => (
+      '<button type="button" class="iso-key" data-iso-band="' + esc(band.id) + '" aria-pressed="true" title="点击显示或隐藏 ' + esc(band.label) + ' 分钟等时圈">' +
+      '<i style="--sw:' + esc(band.color) + '"></i>' + esc(band.label) + '</button>'
+    )).join('');
+    syncIsoBandLayers();
+  }
+
   function buildIsochrones() {
     isoGroup = L.layerGroup();
-    if (!ISOCHRONES || !Array.isArray(ISOCHRONES.bands)) return;
-    const order = ISOCHRONES.bands.slice().sort((a, b) => (a.id === 'gt30' ? -1 : 0) - (b.id === 'gt30' ? -1 : 0));
+    isoBandLayers.clear();
+    if (!ISO_BANDS.length) return;
+    const isOuter = (band) => band.hi == null || band.id.indexOf('gt') === 0;
+    const order = ISO_BANDS.slice().sort((a, b) => (isOuter(a) ? -1 : 0) - (isOuter(b) ? -1 : 0));
     order.forEach((band) => {
-      const outer = band.id === 'gt30';
+      const outer = isOuter(band);
       const layer = L.geoJSON(band.geometry, {
         pane: 'isoPane', interactive: false,
         style: () => outer
           ? { color: '#f8f4e8', weight: 0.8, opacity: 0.48, fillColor: band.color, fillOpacity: 0.19 }
-          : { stroke: false, fillColor: band.color, fillOpacity: 0.40, fillRule: 'evenodd' },
+          : { color: '#fffdf7', weight: 1.15, opacity: 0.86, lineCap: 'round', lineJoin: 'round', fillColor: band.color, fillOpacity: 0.40, fillRule: 'evenodd' },
       });
-      layer.addTo(isoGroup);
+      isoBandLayers.set(band.id, layer);
     });
-    ISOCHRONES.lines.forEach((line) => {
-      const latlngs = line.coords.map(([lon, lat]) => [lat, lon]);
-      L.polyline(latlngs, {
-        pane: 'isoPane', interactive: false, color: '#fffdf7', weight: line.level === 5 ? 1.5 : 1.2,
-        opacity: line.level === 5 ? 0.94 : 0.84, lineCap: 'round', lineJoin: 'round',
-      }).addTo(isoGroup);
+    syncIsoBandLayers();
+  }
+
+  function syncIsoBandLayers() {
+    if (isoGroup) {
+      isoBandLayers.forEach((layer, id) => {
+        const on = ui.isoBands.has(id);
+        if (on) { if (!isoGroup.hasLayer(layer)) isoGroup.addLayer(layer); }
+        else if (isoGroup.hasLayer(layer)) isoGroup.removeLayer(layer);
+      });
+    }
+    $$('#isoKeys .iso-key').forEach((btn) => {
+      const on = ui.isoBands.has(btn.dataset.isoBand);
+      btn.classList.toggle('is-off', !on);
+      btn.setAttribute('aria-pressed', String(on));
     });
+    const allBtn = $('#isoAllBands');
+    if (allBtn) allBtn.hidden = ISO_BAND_IDS.every((id) => ui.isoBands.has(id));
   }
 
   function buildMetroNetwork() {
@@ -1701,6 +1729,19 @@
     $('#toggleRefs').addEventListener('click', () => { ui.layers.refs = !ui.layers.refs; syncLayerVisibility(); });
     $('#toggleMetro').addEventListener('click', () => { ui.layers.metro = !ui.layers.metro; syncLayerVisibility(); });
     $('#toggleIso').addEventListener('click', () => { ui.layers.iso = !ui.layers.iso; syncLayerVisibility(); });
+    $('#isoLegend').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-iso-band]');
+      if (chip) {
+        const id = chip.dataset.isoBand;
+        if (ui.isoBands.has(id)) ui.isoBands.delete(id); else ui.isoBands.add(id);
+        syncIsoBandLayers();
+        return;
+      }
+      if (e.target.closest('#isoAllBands')) {
+        ISO_BAND_IDS.forEach((id) => ui.isoBands.add(id));
+        syncIsoBandLayers();
+      }
+    });
     $('#legendModeSwitch').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-mode]'); if (!b || b.dataset.mode === ui.refColor) return;
       ui.refColor = b.dataset.mode; refreshRefColors(); updateLegend();
